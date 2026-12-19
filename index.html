@@ -1,9 +1,6 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
-  <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
-  <script src="https://unpkg.com/leaflet-omnivore/leaflet-omnivore.min.js"></script>
   <meta charset="UTF-8" />
   <title>Leopoldo López Reverón | Embedded & Edge AI Systems Engineer</title>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -283,7 +280,8 @@
     <header>
       <div class="title-block">
         <h1>Leopoldo López Reverón</h1>
-        <h2>Embedded & Edge AI Systems Engineer GPU Inference · Real-Time Video · Geospatial Perception · Edge Systems</h2>
+        <h2>Embedded & Edge AI Systems Engineer</h2>
+        <h2>GPU Inference · Real-Time Video · Geospatial Perception · Edge Systems</h2>
         <div class="meta">
           <span>📧 <a href="mailto:leopoldolopez.dev@gmail.com">leopoldolopez.dev@gmail.com</a></span>
         </div>
@@ -317,7 +315,10 @@
           </div>
         </section>
 
-        
+        <section>
+        <h3 class="section-title">Engineering Case Studies</h3>
+
+
         <div class="card">
           <div class="project-title">
             Hardware-Accelerated Edge Video Streaming
@@ -406,8 +407,10 @@
           </a>
         </div>
 
+        </section>
+
         <section>
-          <h3 class="section-title">Featured projects</h3>
+          <h3 class="section-title">Independent R&D Projects</h3>
 
           <div class="card">
             <div class="project-title">Depth Estimation with DPT (3D Perception)</div>
@@ -467,10 +470,12 @@
           <h3 class="section-title">Tech stack</h3>
           <div class="card">
             <div class="stack-grid">
-              <span class="stack-item">Languages & systems: Python, C/C++, CUDA, SQL, Linux, Bash.</span>
-              <span class="stack-item">ML & inference: PyTorch, TensorRT, ONNX Runtime, Hugging Face, quantization (FP16/FP8/MXFP4/4-bit), OpenCV.</span>
-              <span class="stack-item">Video & services: NVIDIA Jetson, FFmpeg, VidGear, RTSP, WebRTC, H.264, FastAPI, WebSockets, systemd, supervisord.</span>
-              <span class="stack-item">Data & integration: PostgreSQL, MinIO, RabbitMQ (system integration), Prometheus, Docker, Git.</span>
+               <span class="stack-item">Programming	Python, SQL, Bash; C/C++ (academic foundations and occasional development)</span>
+               <span class="stack-item">Embedded & GPU	NVIDIA Jetson, CUDA-based inference, TensorRT, ONNX Runtime</span>
+               <span class="stack-item">Computer Vision	PyTorch, OpenCV, MixNet, CLIP4STR</span>
+               <span class="stack-item">Video & Streaming	FFmpeg, VidGear, RTSP, WebRTC, NVDEC, NVENC</span>
+               <span class="stack-item">Services & Linux	FastAPI, WebSockets, Linux, systemd, supervisord</span>
+               <span class="stack-item">Data & Integration	PostgreSQL, MinIO, RabbitMQ (integration), Prometheus</span>
             </div>
           </div>
         </section>
@@ -500,7 +505,7 @@
     </main>
 
     <footer>
-      © <span id="year"></span> Leopoldo López Reverón — Machine Learning Engineer
+      © <span id="year"></span> Leopoldo López Reverón — Embedded & Edge AI Systems Engineer
     </footer>
   </div>
 
@@ -508,26 +513,6 @@
     document.getElementById("year").textContent = new Date().getFullYear();
   </script>
 
-<script>
-  // Crear el mapa
-  var map = L.map('map-kml').setView([28.1, -15.4], 12);
-
-  // Capa satelital ESRI
-  L.tileLayer(
-    'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', 
-    {
-      maxZoom: 19,
-      attribution: 'Tiles © Esri'
-    }
-  ).addTo(map);
-
-  // Cargar el archivo KML
-  omnivore.kml('kml/areas_google_earth.kml')
-    .on('ready', function() {
-      map.fitBounds(this.getBounds());
-    })
-    .addTo(map);
-</script>
 
 <div id="imgModal" class="modal-img">
   <img class="modal-img-content" id="modalImage">
