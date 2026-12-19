@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Engineering case study: a hardware-accelerated Edge video streaming service developed for NVIDIA Jetson NX, integrating RTSP, NVDEC, NVENC, AI metadata and geospatial overlays.">
+  <title>Hardware-Accelerated Edge Video Streaming | Leopoldo López Reverón</title>
+  <style>
+    :root {
+      --bg: #050816;
+      --panel: #0b1020;
+      --card: #111827;
+      --border: #263248;
+      --accent: #818cf8;
+      --accent-2: #a5b4fc;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --green: #6ee7b7;
+      --amber: #fbbf24;
+      --radius: 14px;
+      --max: 1040px;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: radial-gradient(circle at top, #111b35 0, var(--bg) 46%, #02040b 100%);
+      color: var(--text);
+      line-height: 1.65;
+    }
+    a { color: var(--accent-2); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .page { width: min(var(--max), calc(100% - 36px)); margin: 0 auto; padding: 28px 0 64px; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 46px; }
+    .topbar a { font-size: .92rem; }
+    .eyebrow { color: var(--accent-2); text-transform: uppercase; letter-spacing: .13em; font-size: .76rem; font-weight: 700; }
+    h1 { font-size: clamp(2rem, 5vw, 3.35rem); line-height: 1.1; letter-spacing: -.035em; margin: 12px 0 18px; max-width: 850px; }
+    h2 { font-size: 1.35rem; margin: 0 0 14px; letter-spacing: -.015em; }
+    h3 { font-size: 1rem; margin: 0 0 7px; }
+    p { margin: 0 0 13px; }
+    .lead { font-size: 1.13rem; color: #cbd5e1; max-width: 850px; }
+    .muted { color: var(--muted); }
+    .hero { margin-bottom: 30px; }
+    .meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+    .pill { border: 1px solid var(--border); background: rgba(15,23,42,.75); color: #cbd5e1; border-radius: 999px; padding: 5px 11px; font-size: .78rem; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 28px 0 34px; }
+    .stat, .card { background: linear-gradient(145deg, rgba(17,24,39,.96), rgba(7,12,25,.96)); border: 1px solid var(--border); border-radius: var(--radius); }
+    .stat { padding: 17px; }
+    .stat strong { display: block; color: var(--green); font-size: clamp(1.3rem, 3vw, 1.8rem); line-height: 1.2; margin-bottom: 6px; }
+    .stat span { color: var(--muted); font-size: .82rem; }
+    section { margin: 34px 0; }
+    .card { padding: 20px 22px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .architecture { padding: 22px; }
+    .flow { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; gap: 9px; align-items: stretch; }
+    .node { min-height: 94px; border: 1px solid #334155; background: #0b1325; border-radius: 11px; padding: 13px 12px; display: flex; flex-direction: column; justify-content: center; }
+    .node strong { font-size: .91rem; }
+    .node small { display: block; color: var(--muted); margin-top: 4px; font-size: .76rem; line-height: 1.4; }
+    .arrow { color: var(--accent-2); align-self: center; font-size: 1.3rem; }
+    .flow-bottom { display: grid; grid-template-columns: 1fr auto 1fr; gap: 9px; align-items: center; margin-top: 10px; }
+    .node.highlight { border-color: #4f46e5; background: rgba(49,46,129,.22); }
+    .node.output { border-color: #047857; background: rgba(6,78,59,.2); }
+    .caption { color: var(--muted); font-size: .78rem; margin-top: 14px; }
+    ul { padding-left: 20px; margin: 8px 0 0; }
+    li { margin: 7px 0; }
+    .callout { border-left: 3px solid var(--accent); padding: 13px 16px; background: rgba(79,70,229,.10); border-radius: 0 10px 10px 0; color: #dbeafe; }
+    .scope { border-left-color: var(--amber); background: rgba(146,64,14,.12); color: #fde68a; }
+    .footer { margin-top: 52px; border-top: 1px solid var(--border); padding-top: 20px; color: var(--muted); font-size: .82rem; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    @media (max-width: 720px) {
+      .stats { grid-template-columns: 1fr; }
+      .grid-2 { grid-template-columns: 1fr; }
+      .flow { grid-template-columns: 1fr; }
+      .arrow { transform: rotate(90deg); justify-self: center; }
+      .flow-bottom { grid-template-columns: 1fr; }
+      .topbar { align-items: flex-start; flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <nav class="topbar" aria-label="Breadcrumb">
+      <a href="../index.html">← Back to portfolio</a>
+      <a href="https://www.linkedin.com/in/leopoldo-lopez-62a4341b8/" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>
+    </nav>
+
+    <header class="hero">
+      <div class="eyebrow">Engineering case study · Edge AI · Real-time multimedia</div>
+      <h1>Hardware-Accelerated Edge Video Streaming on NVIDIA Jetson NX</h1>
+      <p class="lead">Design and implementation of an Edge streaming service that ingests RTSP video, uses NVIDIA hardware video acceleration, adds AI and geospatial metadata, and sends the processed stream back to the existing media infrastructure for WebRTC delivery.</p>
+      <div class="meta">
+        <span class="pill">NVIDIA Jetson NX</span>
+        <span class="pill">FFmpeg</span>
+        <span class="pill">VidGear</span>
+        <span class="pill">NVDEC / NVENC</span>
+        <span class="pill">RTSP / H.264 / WebRTC</span>
+        <span class="pill">Python</span>
+        <span class="pill">FastAPI</span>
+      </div>
+    </header>
+
+    <div class="stats" aria-label="Key facts">
+      <div class="stat"><strong>&lt; 500 ms</strong><span>End-user perceived response for the PTZ + geofencing interaction described below.</span></div>
+      <div class="stat"><strong>1 process / stream</strong><span>Independent streaming subprocess created for each streaming request.</span></div>
+      <div class="stat"><strong>NVDEC + NVENC</strong><span>Hardware-accelerated decode and H.264 encode on Jetson NX.</span></div>
+    </div>
+
+    <section>
+      <h2>Context and constraints</h2>
+      <div class="card">
+        <p>The system needed to receive video from an existing RTSP media server, process it on an Edge device, enrich the frames with information generated by other services, and publish the resulting stream through the existing RTSP/WebRTC infrastructure.</p>
+        <p>The Edge device had limited compute and memory resources and was running alongside other workloads. CPU-only video processing would have competed with inference and other services, so hardware video acceleration was a key requirement.</p>
+        <p class="muted">The common deployment platform for the projects was NVIDIA Jetson NX. Jetson TX2 was used during early development and later retired; AGX Orin was available for higher-performance scenarios but was not required for baseline operation.</p>
+      </div>
+    </section>
+
+    <section>
+      <h2>Pipeline architecture</h2>
+      <div class="card architecture">
+        <div class="flow">
+          <div class="node"><strong>RTSP media server</strong><small>Existing video source and stream endpoint</small></div>
+          <div class="arrow" aria-hidden="true">→</div>
+          <div class="node highlight"><strong>VidGear + FFmpeg</strong><small>Request handling and stream process on the Edge</small></div>
+          <div class="arrow" aria-hidden="true">→</div>
+          <div class="node"><strong>NVDEC</strong><small>Hardware video decoding</small></div>
+        </div>
+        <div class="flow-bottom">
+          <div class="node highlight"><strong>Metadata composition</strong><small>AI detections from the local shared-data service; GPS geofencing areas supplied by the frontend</small></div>
+          <div class="arrow" aria-hidden="true">→</div>
+          <div class="node"><strong>NVENC · H.264</strong><small>Hardware-accelerated encoding</small></div>
+        </div>
+        <div class="flow-bottom">
+          <div class="node"><strong>RTSP restream</strong><small>Processed stream returned to the existing media server</small></div>
+          <div class="arrow" aria-hidden="true">→</div>
+          <div class="node output"><strong>WebRTC delivery</strong><small>Updated video and overlays presented to the user</small></div>
+        </div>
+        <p class="caption">Conceptual data path. MediaMTX / Ant Media and the frontend were existing parts of the wider system; this case study describes the Edge streaming service and its integration.</p>
+      </div>
+    </section>
+
+    <section>
+      <h2>My contribution</h2>
+      <div class="grid-2">
+        <div class="card">
+          <h3>Streaming service</h3>
+          <ul>
+            <li>Designed and implemented the Edge streaming service and its API.</li>
+            <li>Consumed streaming requests containing source RTSP endpoint, destination and metadata type.</li>
+            <li>Created an independent subprocess for each streaming request.</li>
+            <li>Used VidGear as the high-level interface while relying on FFmpeg for the underlying media pipeline.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Hardware acceleration and compatibility</h3>
+          <ul>
+            <li>Identified that the FFmpeg build supplied with the Jetson environment did not provide the required hardware-acceleration support.</li>
+            <li>Compiled a community-maintained FFmpeg build with the required NVIDIA acceleration capabilities.</li>
+            <li>Resolved a colour-format interoperability issue by moving the required conversion to the RTSP server side of the pipeline.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>AI metadata integration</h3>
+          <ul>
+            <li>Read detection metadata produced by the GPU service through a local shared service that managed Edge-side data and configuration.</li>
+            <li>Composed detection information into the video stream.</li>
+            <li>Integrated geofencing polygons defined in the frontend and sent to the Edge for visualization.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>PTZ and geospatial workflow</h3>
+          <ul>
+            <li>Supported streams from PTZ camera workflows.</li>
+            <li>Updated overlays as camera position changed, using the available camera-position information and the geospatial projection service.</li>
+            <li>Restreamed the processed output through the existing RTSP infrastructure for WebRTC consumption.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Measured result</h2>
+      <div class="card">
+        <p>The geofencing interaction achieved <strong style="color:var(--green)">less than 500 ms end-to-end user-perceived response latency</strong> in the described workflow.</p>
+        <p>This measurement covered the complete user-visible interaction: a user command to move the PTZ camera, the camera movement, the updated video arriving at the Edge, the geospatial overlay being updated and the processed stream being visible again to the user.</p>
+        <div class="callout">This is an end-to-end interaction measurement, not an isolated neural-network inference time, encoder latency or universal guarantee for every camera and network configuration.</div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Engineering decisions and trade-offs</h2>
+      <div class="card">
+        <ul>
+          <li><strong>Hardware decode/encode:</strong> used NVDEC and NVENC to reduce competition between video processing and other Edge workloads.</li>
+          <li><strong>Process isolation:</strong> used one streaming subprocess per request to keep each stream's lifecycle separate.</li>
+          <li><strong>High-level API, low-level control:</strong> used VidGear for stream management while addressing the underlying FFmpeg build and command behaviour directly.</li>
+          <li><strong>Metadata integration:</strong> kept inference and geospatial data in their respective services and composed them in the streaming pipeline rather than coupling the video service to model internals.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section>
+      <h2>Scope and limitations</h2>
+      <div class="card">
+        <div class="callout scope">I designed and implemented the Edge streaming service described here. The RTSP media servers, WebRTC delivery infrastructure, frontend and GPU inference service were existing components that my service integrated with; I am not claiming authorship of those wider systems.</div>
+        <p style="margin-top:14px">The latency figure refers to the measured PTZ/geofencing user interaction described above. A full benchmark report with test counts, percentiles and a breakdown by pipeline stage was not retained in the material available for this portfolio, so no broader latency guarantee is claimed.</p>
+      </div>
+    </section>
+
+    <section>
+      <h2>Technology</h2>
+      <div class="meta">
+        <span class="pill">Python</span><span class="pill">FastAPI</span><span class="pill">VidGear</span><span class="pill">FFmpeg</span><span class="pill">NVIDIA Jetson NX</span><span class="pill">NVDEC</span><span class="pill">NVENC</span><span class="pill">H.264</span><span class="pill">RTSP</span><span class="pill">WebRTC</span><span class="pill">Geospatial overlays</span><span class="pill">ONVIF / PTZ integration</span>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>Leopoldo López Reverón · Embedded & Edge AI Systems Engineer</span>
+      <span><a href="../index.html">Portfolio home</a> · <a href="https://github.com/qwerteleven" target="_blank" rel="noopener noreferrer">GitHub</a> · <a href="https://www.linkedin.com/in/leopoldo-lopez-62a4341b8/" target="_blank" rel="noopener noreferrer">LinkedIn</a></span>
+    </footer>
+  </div>
+</body>
+</html>
