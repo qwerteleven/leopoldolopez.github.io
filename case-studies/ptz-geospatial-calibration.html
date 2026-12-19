@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Engineering case study: automated horizon-based PTZ camera calibration, virtual camera modelling, pixel-to-GPS projection and geospatial uncertainty visualization on NVIDIA Jetson Edge systems.">
+  <title>Automated PTZ Camera Calibration & Geospatial Projection | Leopoldo López Reverón</title>
+  <style>
+    :root {
+      --bg: #050816;
+      --panel: #0b1020;
+      --card: #111827;
+      --border: #263248;
+      --accent: #818cf8;
+      --accent-2: #a5b4fc;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --green: #6ee7b7;
+      --amber: #fbbf24;
+      --red: #fca5a5;
+      --radius: 14px;
+      --max: 1040px;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: radial-gradient(circle at top, #111b35 0, var(--bg) 46%, #02040b 100%); color: var(--text); line-height: 1.65; }
+    a { color: var(--accent-2); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .page { width: min(var(--max), calc(100% - 36px)); margin: 0 auto; padding: 28px 0 64px; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 46px; }
+    .topbar a { font-size: .92rem; }
+    .eyebrow { color: var(--accent-2); text-transform: uppercase; letter-spacing: .13em; font-size: .76rem; font-weight: 700; }
+    h1 { font-size: clamp(2rem, 5vw, 3.35rem); line-height: 1.1; letter-spacing: -.035em; margin: 12px 0 18px; max-width: 900px; }
+    h2 { font-size: 1.35rem; margin: 0 0 14px; letter-spacing: -.015em; }
+    h3 { font-size: 1rem; margin: 0 0 7px; }
+    p { margin: 0 0 13px; }
+    .lead { font-size: 1.13rem; color: #cbd5e1; max-width: 880px; }
+    .muted { color: var(--muted); }
+    .hero { margin-bottom: 30px; }
+    .meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+    .pill { border: 1px solid var(--border); background: rgba(15,23,42,.75); color: #cbd5e1; border-radius: 999px; padding: 5px 11px; font-size: .78rem; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 28px 0 34px; }
+    .stat, .card { background: linear-gradient(145deg, rgba(17,24,39,.96), rgba(7,12,25,.96)); border: 1px solid var(--border); border-radius: var(--radius); }
+    .stat { padding: 17px; }
+    .stat strong { display: block; color: var(--green); font-size: clamp(1.3rem, 3vw, 1.8rem); line-height: 1.2; margin-bottom: 6px; }
+    .stat span { color: var(--muted); font-size: .82rem; }
+    section { margin: 34px 0; }
+    .card { padding: 20px 22px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .architecture { padding: 22px; }
+    .flow { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; gap: 9px; align-items: stretch; }
+    .node { min-height: 94px; border: 1px solid #334155; background: #0b1325; border-radius: 11px; padding: 13px 12px; display: flex; flex-direction: column; justify-content: center; }
+    .node strong { font-size: .91rem; }
+    .node small { display: block; color: var(--muted); margin-top: 4px; font-size: .76rem; line-height: 1.4; }
+    .arrow { color: var(--accent-2); align-self: center; font-size: 1.3rem; }
+    .flow-bottom { display: grid; grid-template-columns: 1fr auto 1fr; gap: 9px; align-items: center; margin-top: 10px; }
+    .node.highlight { border-color: #4f46e5; background: rgba(49,46,129,.22); }
+    .node.output { border-color: #047857; background: rgba(6,78,59,.2); }
+    .caption { color: var(--muted); font-size: .78rem; margin-top: 14px; }
+    ul { padding-left: 20px; margin: 8px 0 0; }
+    li { margin: 7px 0; }
+    .callout { border-left: 3px solid var(--accent); padding: 13px 16px; background: rgba(79,70,229,.10); border-radius: 0 10px 10px 0; color: #dbeafe; }
+    .scope { border-left-color: var(--amber); background: rgba(146,64,14,.12); color: #fde68a; }
+    .good { border-left-color: #10b981; background: rgba(6,78,59,.18); color: #d1fae5; }
+    .footer { margin-top: 52px; border-top: 1px solid var(--border); padding-top: 20px; color: var(--muted); font-size: .82rem; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .diagram { width: 100%; height: auto; display: block; background: #081225; border: 1px solid #263248; border-radius: 12px; }
+    .small { color: var(--muted); font-size: .83rem; }
+
+    .demo-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .demo-card { overflow: hidden; background: linear-gradient(145deg, rgba(17,24,39,.96), rgba(7,12,25,.96)); border: 1px solid var(--border); border-radius: var(--radius); }
+    .demo-card video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: #02040b; }
+    .demo-copy { padding: 16px 18px 18px; }
+    .demo-copy p:last-child { margin-bottom: 0; }
+    .demo-kicker { color: var(--accent-2); text-transform: uppercase; letter-spacing: .1em; font-size: .72rem; font-weight: 700; margin-bottom: 7px; }
+    @media (max-width: 720px) { .demo-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 720px) {
+      .stats { grid-template-columns: 1fr; }
+      .grid-2 { grid-template-columns: 1fr; }
+      .flow { grid-template-columns: 1fr; }
+      .arrow { transform: rotate(90deg); justify-self: center; }
+      .flow-bottom { grid-template-columns: 1fr; }
+      .topbar { align-items: flex-start; flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <nav class="topbar" aria-label="Breadcrumb">
+      <a href="../index.html">← Back to portfolio</a>
+      <a href="https://www.linkedin.com/in/leopoldo-lopez-62a4341b8/" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>
+    </nav>
+
+    <header class="hero">
+      <div class="eyebrow">Engineering case study · Computer vision · Geospatial systems</div>
+      <h1>Automated PTZ Camera Calibration & Geospatial Projection</h1>
+      <p class="lead">Design and implementation of a horizon-based calibration system for maritime PTZ cameras. The system used DPT-based sea/sky segmentation to estimate the horizon across zoom levels, built a virtual camera model with sinusoidal correction, and mapped image coordinates to geographic coordinates for dynamic geofencing overlays.</p>
+      <div class="meta">
+        <span class="pill">NVIDIA Jetson NX</span>
+        <span class="pill">Python</span>
+        <span class="pill">DPT</span>
+        <span class="pill">ONVIF</span>
+        <span class="pill">PTZ cameras</span>
+        <span class="pill">Camera geometry</span>
+        <span class="pill">Pixel ↔ GPS</span>
+        <span class="pill">Geofencing</span>
+      </div>
+    </header>
+
+    <div class="stats" aria-label="Key facts">
+      <div class="stat"><strong>≈ 1°</strong><span>Typical angular calibration error reported across the modelled range.</span></div>
+      <div class="stat"><strong>Pixel ↔ GPS</strong><span>Bidirectional geographic projection using a virtual camera model.</span></div>
+      <div class="stat"><strong>Dynamic PTZ</strong><span>Geofencing overlays updated as camera position and zoom changed.</span></div>
+    </div>
+
+    <section>
+      <h2>Context and constraints</h2>
+      <div class="card">
+        <p>The system needed to associate image locations from maritime PTZ cameras with geographic coordinates. Since pan, tilt and zoom changed the camera's view, a static image-to-map mapping was not sufficient. The solution had to account for the camera's current position and zoom, while supporting cameras with different levels of ONVIF metadata availability.</p>
+        <p>Camera position was obtained through ONVIF <strong>GetPosition</strong> when available, or from <strong>ONVIF Profile T</strong> metadata embedded in the stream. Not every camera supported Profile T, so the position source depended on the camera.</p>
+        <p class="muted">The system was developed for the maritime monitoring environment and integrated with the Edge video-streaming pipeline. The camera model and geospatial projection logic described here were my own implementation.</p>
+      </div>
+    </section>
+
+    <section>
+      <h2>Calibration approach</h2>
+      <div class="card">
+        <svg class="diagram" viewBox="0 0 920 300" role="img" aria-label="Conceptual illustration of sea and sky separated by the detected horizon line">
+          <defs>
+            <linearGradient id="sky" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#1e3a8a"/><stop offset="1" stop-color="#60a5fa"/></linearGradient>
+            <linearGradient id="sea" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#0e7490"/><stop offset="1" stop-color="#082f49"/></linearGradient>
+          </defs>
+          <rect x="0" y="0" width="920" height="160" fill="url(#sky)"/>
+          <rect x="0" y="160" width="920" height="140" fill="url(#sea)"/>
+          <path d="M0 160 C130 157 230 162 350 159 S590 163 700 159 S840 161 920 158" stroke="#fde68a" stroke-width="4" fill="none" stroke-dasharray="12 8"/>
+          <path d="M0 183 Q120 176 240 186 T480 183 T720 186 T920 180" stroke="#67e8f9" stroke-width="2" fill="none" opacity=".6"/>
+          <path d="M0 210 Q120 203 240 213 T480 210 T720 213 T920 207" stroke="#67e8f9" stroke-width="2" fill="none" opacity=".35"/>
+          <rect x="26" y="22" width="180" height="38" rx="8" fill="#0b1020" opacity=".82"/>
+          <text x="44" y="47" fill="#e5e7eb" font-size="17" font-family="Arial">Sky region</text>
+          <rect x="26" y="244" width="180" height="38" rx="8" fill="#0b1020" opacity=".82"/>
+          <text x="44" y="269" fill="#e5e7eb" font-size="17" font-family="Arial">Sea region</text>
+          <rect x="645" y="103" width="245" height="44" rx="8" fill="#0b1020" opacity=".88"/>
+          <text x="662" y="131" fill="#fde68a" font-size="16" font-family="Arial">Detected horizon boundary</text>
+          <path d="M645 147 L610 160" stroke="#fde68a" stroke-width="2" fill="none"/>
+        </svg>
+        <p class="caption">Conceptual illustration of the horizon boundary used for calibration; not an original camera frame or a measured calibration output.</p>
+        <div class="grid-2" style="margin-top:16px">
+          <div>
+            <h3>1. Horizon extraction</h3>
+            <p>A calibration pass first identified the sea region. A DPT-based segmentation model separated sea and sky, and the intersection between both regions was extracted as the horizon line.</p>
+          </div>
+          <div>
+            <h3>2. Multi-zoom sampling</h3>
+            <p>The horizon was extracted again at different zoom levels. This produced calibration observations across the camera's zoom range rather than relying on a single camera state.</p>
+          </div>
+          <div>
+            <h3>3. Sinusoidal correction</h3>
+            <p>A sinusoidal function was fitted to model the calibration behaviour across the possible camera positions and zoom levels. This function was used as a correction term for the virtual camera.</p>
+          </div>
+          <div>
+            <h3>4. Virtual camera</h3>
+            <p>The camera parameters and the fitted correction function were combined to construct a virtual camera model for the current PTZ state.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>System architecture and coordinate projection</h2>
+      <div class="card architecture">
+        <div class="flow">
+          <div class="node"><strong>PTZ camera</strong><small>Image stream and current pan / tilt / zoom information</small></div>
+          <div class="arrow" aria-hidden="true">→</div>
+          <div class="node highlight"><strong>ONVIF position input</strong><small>GetPosition or Profile T metadata, depending on camera support</small></div>
+          <div class="arrow" aria-hidden="true">→</div>
+          <div class="node"><strong>Virtual camera state</strong><small>Camera parameters plus zoom-dependent calibration correction</small></div>
+        </div>
+        <div class="flow-bottom">
+          <div class="node highlight"><strong>Image ↔ GPS transform</strong><small>CameraTransform with calibrated camera parameters</small></div>
+          <div class="arrow" aria-hidden="true">↔</div>
+          <div class="node output"><strong>Geospatial overlays</strong><small>Frontend-defined GPS areas projected onto the current video view</small></div>
+        </div>
+        <p class="caption">The implementation provided both directions: pixel-to-GPS for locating image points geographically, and GPS-to-pixel for projecting map-defined areas into the video.</p>
+      </div>
+      <p>The frontend allowed users to define geofencing polygons on a GPS map. These geographic regions were sent to the Edge and projected onto the video using the virtual camera transformation. As the PTZ camera moved or changed zoom, the system updated the projection using the latest available ONVIF position information.</p>
+    </section>
+
+    <section id="demonstrations">
+      <h2>Recorded system demonstrations</h2>
+      <p class="muted">These recordings show two complementary parts of the implemented system: geofencing overlays on a live PTZ camera stream, and the operator workflow for drawing geographic regions on a map and projecting them into the camera image.</p>
+      <div class="demo-grid">
+        <article class="demo-card">
+          <video controls playsinline preload="metadata" poster="assets/ptz-live-geofencing-poster.jpg">
+            <source src="assets/ptz-live-geofencing.mp4" type="video/mp4">
+            Your browser does not support HTML5 video.
+          </video>
+          <div class="demo-copy">
+            <div class="demo-kicker">Demonstration 01 · Live camera stream</div>
+            <h3>Geofencing overlays on a real PTZ camera feed</h3>
+            <p>The recording shows a real camera stream with geographic regions projected over the image. As the camera view changes, the overlays are updated to remain aligned with the current view.</p>
+            <p class="small">Recorded demonstration · 35 seconds</p>
+          </div>
+        </article>
+        <article class="demo-card">
+          <video controls playsinline preload="metadata" poster="assets/gps-map-to-image-poster.jpg">
+            <source src="assets/gps-map-to-image-projection.mp4" type="video/mp4">
+            Your browser does not support HTML5 video.
+          </video>
+          <div class="demo-copy">
+            <div class="demo-kicker">Demonstration 02 · Map-to-image projection</div>
+            <h3>Draw a GPS polygon and project it into the camera image</h3>
+            <p>The application displays the camera image and geographic map side by side. A polygon drawn in the map is transformed into image coordinates and displayed over the corresponding camera view.</p>
+            <p class="small">Recorded application demonstration · 23 seconds</p>
+          </div>
+        </article>
+      </div>
+      <p class="caption">The recordings are direct demonstrations of the system, not rendered mock-ups. Playback starts only when the visitor presses play.</p>
+    </section>
+
+    <section>
+      <h2>Uncertainty visualization</h2>
+      <div class="card">
+        <p>A point selected in an image does not correspond to a perfectly certain geographic location. Small pixel-selection errors can translate into larger geographic displacement, particularly near the limits of the camera's field of view.</p>
+        <p>I implemented an uncertainty representation that mapped an image-space selection tolerance into a geographic polygon. For example, a small selection deviation expressed relative to the image dimensions could be transformed into an area on the GPS map, making the positional sensitivity visible to the operator.</p>
+        <div class="callout good">The interface exposed the uncertainty associated with selecting a point, rather than presenting the pixel-to-GPS projection as more precise than it was.</div>
+        <p class="small" style="margin-top:13px">The approximately 3% image-dimension deviation discussed during development is an illustrative selection-sensitivity example, not a universal geographic accuracy figure.</p>
+      </div>
+    </section>
+
+    <section>
+      <h2>My contribution</h2>
+      <div class="card">
+        <ul>
+          <li>Designed and implemented the horizon-based automatic calibration workflow using DPT sea/sky segmentation and horizon extraction.</li>
+          <li>Implemented multi-zoom calibration sampling and the sinusoidal correction function used by the virtual camera model.</li>
+          <li>Developed the camera transformation for bidirectional pixel-to-GPS and GPS-to-pixel projection.</li>
+          <li>Integrated available ONVIF GetPosition information and Profile T stream metadata to update the camera's PTZ state.</li>
+          <li>Implemented dynamic projection of frontend-defined geofencing polygons onto the live video.</li>
+          <li>Developed the geographic uncertainty polygon to communicate how image-space selection error affected the mapped position.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section>
+      <h2>Measured result</h2>
+      <div class="card">
+        <p>The calibration function typically showed an angular error of approximately <strong style="color:var(--green)">1°</strong> across the modelled range, based on the observed behaviour described during development.</p>
+        <div class="callout scope">Angular calibration error is not the same as geographic position error in metres. No independent global GPS accuracy figure or complete benchmark protocol is claimed here.</div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Engineering decisions and trade-offs</h2>
+      <div class="card">
+        <ul>
+          <li><strong>Horizon as a calibration reference:</strong> used the sea/sky boundary as a visual reference available in the maritime scene.</li>
+          <li><strong>Multi-zoom calibration:</strong> sampled the horizon at different zoom levels to model camera behaviour across the operating range.</li>
+          <li><strong>Virtual camera abstraction:</strong> combined camera parameters and the correction function so the same projection logic could be applied at the current PTZ state.</li>
+          <li><strong>Capability-aware ONVIF input:</strong> used GetPosition or Profile T metadata where supported, rather than assuming every camera exposed the same information.</li>
+          <li><strong>Explicit uncertainty:</strong> represented pixel-selection sensitivity geographically to make edge-of-view uncertainty visible to operators.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section>
+      <h2>Scope and limitations</h2>
+      <div class="card">
+        <div class="callout scope">I designed and implemented the camera calibration, virtual camera, coordinate transformation, geofencing projection and uncertainty visualization described in this case study. The PTZ position input depended on the capabilities exposed by each camera; not all cameras supported ONVIF Profile T metadata.</div>
+        <p style="margin-top:14px">The approximately 1° figure describes typical angular calibration error, not a guaranteed localization accuracy. Geographic error also depends on camera geometry, zoom, viewing direction, scene conditions and the point's location within the field of view.</p>
+        <p>The sinusoidal correction is described at the architectural level. The exact fitting procedure, calibration dataset, confidence intervals and repeatability measurements are not included because no complete experimental report is available for publication here.</p>
+      </div>
+    </section>
+
+    <section>
+      <h2>Technology</h2>
+      <div class="meta">
+        <span class="pill">Python</span><span class="pill">DPT</span><span class="pill">ONVIF</span><span class="pill">Profile T</span><span class="pill">PTZ cameras</span><span class="pill">Camera geometry</span><span class="pill">Virtual camera model</span><span class="pill">Pixel-to-GPS</span><span class="pill">Geofencing</span><span class="pill">Geospatial uncertainty</span><span class="pill">NVIDIA Jetson NX</span>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>Leopoldo López Reverón · Embedded & Edge AI Systems Engineer</span>
+      <span><a href="../index.html">Portfolio home</a> · <a href="https://github.com/qwerteleven" target="_blank" rel="noopener noreferrer">GitHub</a> · <a href="https://www.linkedin.com/in/leopoldo-lopez-62a4341b8/" target="_blank" rel="noopener noreferrer">LinkedIn</a></span>
+    </footer>
+  </div>
+</body>
+</html>
