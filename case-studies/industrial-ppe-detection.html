@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Engineering case study: industrial PPE detection and worker-equipment association using YOLOv7-E6, InternImage-L and ViTPose-B, published in Automation in Construction.">
+  <title>Industrial PPE Detection & Worker–PPE Association | Leopoldo López Reverón</title>
+  <style>
+    :root {
+      --bg:#050816; --panel:#0b1020; --card:#111827; --border:#263248;
+      --accent:#818cf8; --accent2:#a5b4fc; --text:#e5e7eb; --muted:#9ca3af;
+      --green:#6ee7b7; --amber:#fbbf24; --red:#fca5a5; --radius:14px;
+      --max:1040px; font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:radial-gradient(circle at top,#111b35 0,var(--bg) 46%,#02040b 100%);color:var(--text);line-height:1.65}
+    a{color:var(--accent2);text-decoration:none}a:hover{text-decoration:underline}
+    .page{width:min(var(--max),calc(100% - 36px));margin:0 auto;padding:28px 0 64px}
+    .topbar{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:46px}
+    .topbar a{font-size:.92rem}.eyebrow{color:var(--accent2);text-transform:uppercase;letter-spacing:.13em;font-size:.76rem;font-weight:700}
+    h1{font-size:clamp(2rem,5vw,3.35rem);line-height:1.1;letter-spacing:-.035em;margin:12px 0 18px;max-width:900px}
+    h2{font-size:1.35rem;margin:0 0 14px;letter-spacing:-.015em}h3{font-size:1rem;margin:0 0 7px}
+    p{margin:0 0 13px}.lead{font-size:1.13rem;color:#cbd5e1;max-width:880px}.muted{color:var(--muted)}
+    .hero{margin-bottom:30px}.meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+    .pill{border:1px solid var(--border);background:rgba(15,23,42,.75);color:#cbd5e1;border-radius:999px;padding:5px 11px;font-size:.78rem}
+    .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:28px 0 34px}
+    .stat,.card{background:linear-gradient(145deg,rgba(17,24,39,.96),rgba(7,12,25,.96));border:1px solid var(--border);border-radius:var(--radius)}
+    .stat{padding:17px}.stat strong{display:block;color:var(--green);font-size:clamp(1.3rem,3vw,1.8rem);line-height:1.2;margin-bottom:6px}.stat span{color:var(--muted);font-size:.82rem}
+    section{margin:34px 0}.card{padding:20px 22px}.grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+    .architecture{padding:22px}.flow{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:9px;align-items:stretch}
+    .node{min-height:94px;border:1px solid #334155;background:#0b1325;border-radius:11px;padding:13px 12px;display:flex;flex-direction:column;justify-content:center}
+    .node strong{font-size:.91rem}.node small{display:block;color:var(--muted);margin-top:4px;font-size:.76rem;line-height:1.4}
+    .arrow{color:var(--accent2);align-self:center;font-size:1.3rem}.node.highlight{border-color:#4f46e5;background:rgba(49,46,129,.22)}
+    .node.output{border-color:#047857;background:rgba(6,78,59,.2)}.caption{color:var(--muted);font-size:.78rem;margin-top:14px}
+    ul{padding-left:20px;margin:8px 0 0}li{margin:7px 0}.callout{border-left:3px solid var(--accent);padding:13px 16px;background:rgba(79,70,229,.10);border-radius:0 10px 10px 0;color:#dbeafe}
+    .scope{border-left-color:var(--amber);background:rgba(146,64,14,.12);color:#fde68a}.good{border-left-color:#10b981;background:rgba(6,78,59,.18);color:#d1fae5}
+    .footer{margin-top:52px;border-top:1px solid var(--border);padding-top:20px;color:var(--muted);font-size:.82rem;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
+    .small{color:var(--muted);font-size:.83rem}.tag{display:inline-block;border:1px solid #334155;border-radius:7px;padding:3px 8px;margin:3px 4px 3px 0;font-size:.78rem;color:#cbd5e1}
+    .step{border-left:2px solid #4f46e5;padding:2px 0 3px 16px;margin:15px 0}.step strong{color:#e0e7ff}
+    .class-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:14px}
+    .class-item{border:1px solid #334155;background:#0b1325;border-radius:10px;padding:11px 8px;text-align:center;font-size:.84rem}
+    .note{font-size:.86rem;color:#cbd5e1}
+    @media(max-width:760px){.stats{grid-template-columns:1fr}.grid-2{grid-template-columns:1fr}.flow{grid-template-columns:1fr}.arrow{transform:rotate(90deg);justify-self:center}.topbar{align-items:flex-start;flex-direction:column}.class-grid{grid-template-columns:repeat(2,1fr)}}
+  </style>
+</head>
+<body>
+<div class="page">
+  <nav class="topbar" aria-label="Breadcrumb"><a href="../index.html">← Back to portfolio</a><a href="https://www.linkedin.com/in/leopoldo-lopez-62a4341b8/" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a></nav>
+
+  <header class="hero">
+    <div class="eyebrow">Engineering case study · Industrial computer vision · Applied research</div>
+    <h1>Industrial PPE Detection &amp; Worker–Equipment Association</h1>
+    <p class="lead">A modular perception pipeline for industrial shipyard environments, combining worker detection, pose estimation and a custom-trained PPE detector. The work connected dataset construction and model training with a deployed initial system and a first-author Q1 publication.</p>
+    <div class="meta">
+      <span class="pill">YOLOv7-E6</span><span class="pill">InternImage-L</span><span class="pill">ViTPose-B</span><span class="pill">PyTorch</span><span class="pill">Industrial deployment</span><span class="pill">Automation in Construction</span>
+    </div>
+  </header>
+
+  <div class="stats">
+    <div class="stat"><strong>5 PPE classes</strong><span>Custom-trained YOLOv7-E6 detector</span></div>
+    <div class="stat"><strong>Q1 paper</strong><span>Automation in Construction · 2025</span></div>
+    <div class="stat"><strong>Shipyard</strong><span>Initial system version deployed in an operational environment</span></div>
+  </div>
+
+  <section>
+    <h2>1. Engineering problem</h2>
+    <div class="card">
+      <p>The project addressed PPE compliance monitoring in an industrial shipyard. The perception task was not only to detect protective equipment, but to associate each detected item with the correct worker in scenes containing multiple people, occlusions and overlapping detections.</p>
+      <p>The solution required a dataset tailored to the PPE categories and the target environment, a worker detector, a PPE detector and a matching stage that could reduce incorrect assignments and duplicates.</p>
+      <div class="callout"><strong>Engineering objective:</strong> build a modular worker–PPE perception pipeline whose outputs identify both the worker and the equipment associated with that worker.</div>
+    </div>
+  </section>
+
+  <section>
+    <h2>2. My direct contribution</h2>
+    <div class="grid-2">
+      <div class="card">
+        <h3>Dataset construction and preparation</h3>
+        <p>Collected PPE imagery from public sources, organized and normalized the category labels, and prepared data for model training and evaluation. I also manually annotated a validation set using imagery from the shipyard to assess behavior in the target environment.</p>
+      </div>
+      <div class="card">
+        <h3>Custom PPE model training</h3>
+        <p>Trained a YOLOv7-E6 detector for five PPE categories. Training was performed on-premises, with a stratified approach to address the strong class imbalance in the dataset.</p>
+      </div>
+    </div>
+    <div class="class-grid" aria-label="PPE categories">
+      <div class="class-item">Safety helmets</div>
+      <div class="class-item">High-visibility vests</div>
+      <div class="class-item">Gloves</div>
+      <div class="class-item">Safety boots</div>
+      <div class="class-item">Protective suits</div>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <h3>System integration and validation</h3>
+      <p>I contributed to the software implementation, investigation and validation of the modular perception system, and to the research work reported in the publication. The initial solution was deployed in the shipyard environment.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>3. Published pipeline architecture</h2>
+    <div class="card architecture">
+      <div class="flow">
+        <div class="node"><strong>Industrial image</strong><small>Shipyard scene with multiple workers</small></div><div class="arrow">→</div>
+        <div class="node highlight"><strong>InternImage-L</strong><small>Worker detection; COCO-pretrained backbone/model</small></div><div class="arrow">→</div>
+        <div class="node"><strong>Worker crops</strong><small>Individual worker regions for downstream processing</small></div>
+      </div>
+      <div class="flow" style="margin-top:12px">
+        <div class="node highlight"><strong>YOLOv7-E6</strong><small>Custom PPE detector trained for five categories</small></div><div class="arrow">+</div>
+        <div class="node highlight"><strong>ViTPose-B</strong><small>Worker pose estimation</small></div><div class="arrow">→</div>
+        <div class="node"><strong>Worker–PPE matching</strong><small>Pose and spatial relationships</small></div>
+      </div>
+      <div class="flow-bottom" style="margin-top:12px">
+        <div class="node"><strong>Collision detection</strong><small>Resolve overlapping / duplicate PPE detections</small></div><div class="arrow">→</div>
+        <div class="node output"><strong>Worker-level PPE result</strong><small>Equipment associated with the corresponding worker</small></div>
+      </div>
+      <p class="caption">Conceptual summary of the pipeline described in the published paper. The models perform different tasks: InternImage-L detects workers, ViTPose-B estimates pose, and YOLOv7-E6 detects PPE.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>4. Dataset and evaluation context</h2>
+    <div class="card">
+      <p>The study combined publicly sourced PPE imagery with imagery from the target shipyard. The target-environment samples were important for checking whether the detector and association pipeline behaved appropriately under the actual visual conditions of the industrial site.</p>
+      <p>The published work reports worker-detection results separately for the Pictor and Zamakona datasets. These figures describe the worker detector evaluation, not an end-to-end PPE-compliance accuracy score.</p>
+      <div class="grid-2" style="margin-top:16px">
+        <div class="stat"><strong>87.73%</strong><span>Worker-detection F1 reported on Pictor</span></div>
+        <div class="stat"><strong>85.33%</strong><span>Worker-detection F1 reported on Zamakona</span></div>
+      </div>
+      <p class="small" style="margin-top:12px">Metric scope: F1 for worker detection in the reported evaluation. It should not be interpreted as the overall accuracy of PPE detection or worker–PPE association.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>5. Engineering decisions</h2>
+    <div class="card">
+      <div class="step"><strong>Separate worker detection from PPE recognition.</strong><br><span class="small">The worker detector provides person regions; the PPE detector focuses on equipment categories within the relevant image regions.</span></div>
+      <div class="step"><strong>Use pose information for association.</strong><br><span class="small">Pose keypoints provide spatial context to associate detected equipment with the corresponding worker, rather than relying only on proximity between bounding boxes.</span></div>
+      <div class="step"><strong>Address class imbalance during training.</strong><br><span class="small">A stratified training approach was used because PPE categories were unevenly represented.</span></div>
+      <div class="step"><strong>Handle duplicate and overlapping detections.</strong><br><span class="small">The published pipeline includes collision detection and duplicate-removal logic to reduce repeated or conflicting assignments.</span></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>6. Deployment status and scope</h2>
+    <div class="callout good">
+      <strong>Operational status:</strong> the initial version of the system was deployed in the shipyard environment. Further improvements were developed later, but were not part of a renewed deployment. The solution was not subsequently generalized across additional customer sites during my tenure.
+    </div>
+    <p class="small" style="margin-top:12px">This case study distinguishes the initial operational deployment from later development iterations and from the complete methodology described in the research paper.</p>
+  </section>
+
+  <section>
+    <h2>7. Research contribution</h2>
+    <div class="card">
+      <p><strong>Automated PPE compliance monitoring in industrial environments using deep learning-based detection and pose estimation.</strong></p>
+      <p><em>Automation in Construction</em>, Volume 176, 2025, Article 106231.</p>
+      <p><a href="https://doi.org/10.1016/j.autcon.2025.106231" target="_blank" rel="noopener noreferrer">Read the published paper ↗</a></p>
+      <p class="small">I was the first author. The publication records contributions including conceptualization, software, investigation, validation and writing of the original draft. These contribution categories describe my work on the research as a whole; they do not imply sole authorship of every component in the final pipeline.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>8. Scope and technical limitations</h2>
+    <div class="callout scope">
+      This project should not be interpreted as a fully generalized commercial PPE platform. The initial system was deployed at the target shipyard, while subsequent improvements were not renewed as a deployed version. The reported worker-detection F1 metrics are not end-to-end PPE association metrics.
+    </div>
+    <p class="note" style="margin-top:14px">Model roles are stated according to the published architecture: InternImage-L for worker detection, ViTPose-B for pose estimation and YOLOv7-E6 for PPE detection. DINO was among the evaluated alternatives, not the selected worker detector in the published pipeline.</p>
+  </section>
+
+  <footer class="footer">
+    <span>Leopoldo López Reverón · Embedded &amp; Edge AI Systems Engineering</span>
+    <span><a href="../index.html">Back to portfolio</a> · <a href="https://github.com/qwerteleven">GitHub</a></span>
+  </footer>
+</div>
+</body>
+</html>
