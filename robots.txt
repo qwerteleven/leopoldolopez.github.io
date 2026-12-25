@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://qwerteleven.github.io/leopoldolopez.github.io/sitemap.xml
